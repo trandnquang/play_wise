@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:play_wise/core/constants/app_strings.dart';
+import 'package:play_wise/features/auth/screens/login_screen.dart';
+import 'package:play_wise/features/auth/screens/splash_screen.dart';
 import 'package:play_wise/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('SplashScreen navigates to LoginScreen and Guest Mode opens AppShell', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const PlayWiseApp(
+        home: SplashScreen(minimumDuration: Duration(milliseconds: 50)),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    expect(find.text(AppStrings.appName), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text('Tiếp tục với Chế độ Khách'), findsOneWidget);
+
+    await tester.tap(find.text('Tiếp tục với Chế độ Khách'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.tabDiscover), findsWidgets);
+    expect(find.text(AppStrings.tabWishlist), findsWidgets);
+    expect(find.text(AppStrings.tabProfile), findsWidgets);
+  });
+
+  testWidgets('LoginScreen shows Vietnamese validation messages when empty', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PlayWiseApp(home: LoginScreen()));
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Vui lòng nhập địa chỉ email.'), findsOneWidget);
+    expect(find.text('Vui lòng nhập mật khẩu.'), findsOneWidget);
   });
 }
